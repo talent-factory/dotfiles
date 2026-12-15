@@ -16,12 +16,6 @@ if [ -f ~/.env ]; then
     set +a
 fi
 
-# Start SSH Agent quietly
-if [ -z "$SSH_AUTH_SOCK" ]; then
-    eval "$(ssh-agent -s)" > /dev/null 2>&1
-    ssh-add ~/.ssh/id_ed25519 2>/dev/null
-fi
-
 # If you come from bash you might have to change your $PATH.
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
@@ -141,8 +135,8 @@ nvm() {
 # Added by Antigravity
 export PATH="/Users/daniel/.antigravity/antigravity/bin:$PATH"
 
-# Hard-disable Kitty keyboard protocol for Ghostty
-if [[ "$TERM_PROGRAM" == "ghostty" ]]; then
+# Hard-disable Kitty keyboard protocol for Ghostty and Rex
+if [[ "$TERM_PROGRAM" == "ghostty" || "$TERM_PROGRAM" == "rex" ]]; then
   printf '\e[>4;0m\e[<1u'
 fi
 
@@ -154,6 +148,30 @@ export MISE_TRUSTED_CONFIG_PATHS="$HOME/.supacode/repos:$HOME/GitRepository"
 
 # sentry
 fpath=("/Users/daniel/.local/share/zsh/site-functions" $fpath)
+
+# Added by Antigravity IDE
+export PATH="/Users/daniel/.antigravity-ide/antigravity-ide/bin:$PATH"
+
+# Added by cua-driver-rs installer — see https://github.com/trycua/cua
+export PATH="/Users/daniel/.local/bin:$PATH"
+
+# >>> md-viewer: report the folder to Rex from zsh (managed by md-viewer setup; edits are replaced) >>>
+if [[ -o interactive && -n "${REX_BLOCK-}${REX_SESSION-}" ]]; then
+  __md_viewer_osc7() {
+    emulate -L zsh
+    setopt extendedglob
+    local LC_ALL=C
+    printf '\e]7;file://%s%s\e\\' "$HOST" "${PWD//(#m)[^A-Za-z0-9\/._~-]/%${(l:2::0:)$(( [##16] #MATCH & 255 ))}}"
+  }
+  __md_viewer_osc7_chpwd() {
+    [[ -t 1 ]] && __md_viewer_osc7
+    return 0
+  }
+  autoload -Uz add-zsh-hook
+  add-zsh-hook precmd __md_viewer_osc7
+  add-zsh-hook chpwd __md_viewer_osc7_chpwd
+fi
+# <<< md-viewer zsh <<<
 
 # SSH-Schlüssel aus dem macOS-Schlüsselbund in den Agent laden, falls er leer ist
 # (nach Neustart oder Login). Bewusst /usr/bin/ssh-add: Das Homebrew-ssh-add kennt
