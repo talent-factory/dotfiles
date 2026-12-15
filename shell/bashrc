@@ -1,19 +1,6 @@
 # Add RVM to PATH for scripting. Make sure this is the last PATH variable change.
 export PATH="$PATH:$HOME/.rvm/bin"
 
-# >>> juliaup initialize >>>
-# Julia version manager - only load if installed
-if [ -d "$HOME/.juliaup/bin" ]; then
-    case ":$PATH:" in
-        *:$HOME/.juliaup/bin:*)
-            ;;
-        *)
-            export PATH="$HOME/.juliaup/bin${PATH:+:${PATH}}"
-            ;;
-    esac
-fi
-# <<< juliaup initialize <<<
-
 # Cargo (Rust) - only load if installed
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
@@ -25,3 +12,45 @@ fi
 [ -f "$HOME/.bashrc.local" ] && source "$HOME/.bashrc.local"
 
 alias claude-mem='bun "/Users/daniel/.claude/plugins/marketplaces/thedotmack/plugin/scripts/worker-service.cjs"'
+
+# >>> md-viewer: report the folder to Rex from bash (managed by md-viewer setup; edits are replaced) >>>
+if [ -n "${BASH_VERSION-}" ] && [ -n "${REX_BLOCK-}${REX_SESSION-}" ]; then
+  case $- in
+  *i*)
+    __md_viewer_osc7() {
+      local status=$? LC_ALL=C rest="$PWD" url= char hex
+      while [ -n "$rest" ]; do
+        char=${rest%"${rest#?}"}
+        rest=${rest#?}
+        case $char in
+        [A-Za-z0-9/._~-]) url=$url$char ;;
+        *) printf -v hex '%02X' "'$char"; url=$url%${hex#"${hex%??}"} ;;
+        esac
+      done
+      printf '\033]7;file://%s%s\033\\' "$HOSTNAME" "$url"
+      return $status
+    }
+    __md_viewer_osc7_register() {
+      case $BASH_VERSION in
+      [1-4].* | 5.0.*) ;;
+      *)
+        case $(declare -p PROMPT_COMMAND 2>/dev/null) in
+        "declare -a"*)
+          eval 'local entry; for entry in "${PROMPT_COMMAND[@]}"; do [ "$entry" = "__md_viewer_osc7 && :" ] && return; done; PROMPT_COMMAND+=("__md_viewer_osc7 && :")'
+          return
+          ;;
+        esac
+        ;;
+      esac
+      case ${PROMPT_COMMAND-} in
+      *__md_viewer_osc7*) ;;
+      *) PROMPT_COMMAND="${PROMPT_COMMAND:+$PROMPT_COMMAND
+}__md_viewer_osc7 && :" ;;
+      esac
+    }
+    __md_viewer_osc7_register
+    unset -f __md_viewer_osc7_register
+    ;;
+  esac
+fi
+# <<< md-viewer bash <<<

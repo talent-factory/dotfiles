@@ -1,2 +1,17 @@
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 [ -f "$HOME/.env" ] && . "$HOME/.env"
+
+# SSH-Agent: Ist SSH_AUTH_SOCK leer oder tot (z.B. herdr.sock.agent ->
+# herdr.sock.unavailable, weil kein Client einen Agent geliefert hat), auf den
+# macOS-launchd-Agent ausweichen. Dessen Pfad (/var/run/com.apple.launchd.<zufall>/
+# Listeners) ändert sich bei jedem Login, deshalb per Glob suchen. Ein lebender
+# Socket (auch der von herdr) bleibt unangetastet.
+if [[ ! -S ${SSH_AUTH_SOCK:-} ]]; then
+  for _s in /var/run/com.apple.launchd.*/Listeners(N); do
+    if [[ -S $_s && -O $_s ]]; then
+      export SSH_AUTH_SOCK=$_s
+      break
+    fi
+  done
+  unset _s
+fi
