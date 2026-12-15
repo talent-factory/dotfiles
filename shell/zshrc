@@ -154,3 +154,10 @@ export MISE_TRUSTED_CONFIG_PATHS="$HOME/.supacode/repos:$HOME/GitRepository"
 
 # sentry
 fpath=("/Users/daniel/.local/share/zsh/site-functions" $fpath)
+
+# SSH-Schlüssel aus dem macOS-Schlüsselbund in den Agent laden, falls er leer ist
+# (nach Neustart oder Login). Bewusst /usr/bin/ssh-add: Das Homebrew-ssh-add kennt
+# --apple-load-keychain nicht.
+if [[ -o interactive && -S ${SSH_AUTH_SOCK:-} ]]; then
+  /usr/bin/ssh-add -l >/dev/null 2>&1 || /usr/bin/ssh-add --apple-load-keychain -q 2>/dev/null
+fi
