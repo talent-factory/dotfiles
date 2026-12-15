@@ -43,6 +43,7 @@
     st = status
     last = log -1 HEAD
     lg = log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit
+	sync = !git fetch origin --prune && git merge --ff-only @{u}
 
 [filter "lfs"]
 	clean = git-lfs clean -- %f
@@ -64,7 +65,7 @@
 
 [credential "https://github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !/usr/local/bin/gh auth git-credential
 [credential "https://gist.github.com"]
 	helper = 
-	helper = !/opt/homebrew/bin/gh auth git-credential
+	helper = !/usr/local/bin/gh auth git-credential
